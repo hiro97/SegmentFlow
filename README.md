@@ -122,23 +122,25 @@ cd SegmentFlow
 # Install dependencies
 npm install
 
-# Download and bundle FFmpeg binaries
-npm run setup-ffmpeg  # Or manually run download-ffmpeg.sh
-
-# Run in development mode
+# Run in development mode (auto-downloads FFmpeg on first run)
 npm run dev
 
-# Build for production
+# Build for production (auto-downloads FFmpeg if needed)
 npm run build  # Output: src-tauri/target/release/bundle/dmg/
 ```
+
+**Note**: FFmpeg binaries (130MB each) are automatically downloaded before the first build. No manual setup required!
 
 #### Development Workflow
 ```bash
 # Option 1: Full app development (recommended)
-npm run dev          # Starts Tauri app with hot reload
+npm run dev          # Auto-downloads FFmpeg + starts Tauri app
 
 # Option 2: Frontend-only development
-npm run dev:ui       # Vite dev server on http://localhost:1420
+npm run dev:ui       # Auto-downloads FFmpeg + Vite dev server
+
+# Manual FFmpeg download (optional, automatic on build)
+./download-ffmpeg.sh # Downloads Universal Binary (Intel + Apple Silicon)
 
 # Code quality checks
 npm run lint         # ESLint
@@ -262,9 +264,10 @@ SegmentFlow bundles FFmpeg and FFprobe binaries directly in the application to e
 3. **Runtime**: App uses bundled binaries first, falls back to system installation if needed
 
 **Binary Locations:**
-- **Bundled**: `src-tauri/resources/ffmpeg` and `src-tauri/resources/ffprobe`
+- **Downloaded to**: `src-tauri/resources/ffmpeg` and `src-tauri/resources/ffprobe`
 - **Runtime Path**: Tauri resolves resource paths automatically
-- **Fallback**: System PATH (`/usr/local/bin/ffmpeg` via Homebrew)
+- **Auto-download**: Triggered by `npm run dev` or `npm run build`
+- **Fallback**: System PATH (`/usr/local/bin/ffmpeg` via Homebrew if binaries missing)
 
 **Benefits:**
 - ✅ Zero user setup required
