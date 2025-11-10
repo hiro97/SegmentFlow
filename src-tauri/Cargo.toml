@@ -5,7 +5,7 @@ edition = "2021"
 description = "Frame-accurate video merging and subtitle splitting for macOS"
 authors = ["SegmentFlow Contributors"]
 license = "MIT"
-repository = "https://github.com/your-username/segmentflow"
+repository = "https://github.com/hiro97/SegmentFlow"
 
 [build-dependencies]
 tauri-build = { version = "1.5", features = [] }

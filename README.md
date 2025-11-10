@@ -94,8 +94,7 @@ Perfect for subtitle translators, video editors, content creators, and anyone wo
 ## 🚀 Installation
 
 ### For Users (Production)
-1. Download the latest DMG from [Releases](https://github.com/your-username/segmentflow/releases)
-   > **Note**: Replace `your-username` with your actual GitHub username
+1. Download the latest DMG from [Releases](https://github.com/hiro97/SegmentFlow/releases)
 2. Open the DMG and drag SegmentFlow to Applications
 3. Launch SegmentFlow from Applications folder
 4. Grant necessary permissions when prompted (file system access)
@@ -116,9 +115,9 @@ Perfect for subtitle translators, video editors, content creators, and anyone wo
 
 #### Setup
 ```bash
-# Clone the repository (replace with your repo URL)
-git clone https://github.com/your-username/segmentflow.git
-cd segmentflow
+# Clone the repository
+git clone https://github.com/hiro97/SegmentFlow.git
+cd SegmentFlow
 
 # Install dependencies
 npm install
@@ -562,23 +561,23 @@ SegmentFlow is built on the shoulders of amazing open-source projects:
 ### Getting Help
 
 **For Issues & Bugs:**
-- 🐛 [Open an issue](https://github.com/your-username/segmentflow/issues/new) on GitHub Issues
+- 🐛 [Open an issue](https://github.com/hiro97/SegmentFlow/issues/new) on GitHub Issues
 - 📋 Include: OS version, steps to reproduce, screenshots if applicable
-- 🔍 Check [existing issues](https://github.com/your-username/segmentflow/issues) first
+- 🔍 Check [existing issues](https://github.com/hiro97/SegmentFlow/issues) first
 
 **For Questions:**
-- 💬 Start a [Discussion](https://github.com/your-username/segmentflow/discussions) on GitHub
+- 💬 Start a [Discussion](https://github.com/hiro97/SegmentFlow/discussions) on GitHub
 - 📖 Check the [User Guide](#-user-guide) and [Troubleshooting](#-troubleshooting) sections
 - 🇰🇷 Korean speakers: See [USER_MANUAL_KR.md](USER_MANUAL_KR.md)
 
 **For Feature Requests:**
-- 💡 Open a [Feature Request](https://github.com/your-username/segmentflow/issues/new?labels=enhancement) with the "enhancement" label
+- 💡 Open a [Feature Request](https://github.com/hiro97/SegmentFlow/issues/new?labels=enhancement) with the "enhancement" label
 - Describe the use case and expected behavior
 
 ### Contact
 
-- 📧 Email: `your.email@example.com` (replace with your actual email)
-- 🐙 GitHub: [@your-username](https://github.com/your-username)
+- 📧 Email: Contact via GitHub Issues
+- 🐙 GitHub: [@hiro97](https://github.com/hiro97)
 
 ---
 
@@ -586,7 +585,7 @@ SegmentFlow is built on the shoulders of amazing open-source projects:
 
 If you find SegmentFlow useful, consider giving it a star on GitHub!
 
-[![Star History Chart](https://api.star-history.com/svg?repos=your-username/segmentflow&type=Date)](https://star-history.com/#your-username/segmentflow&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=hiro97/SegmentFlow&type=Date)](https://star-history.com/#hiro97/SegmentFlow&Date)
 
 ---
 
