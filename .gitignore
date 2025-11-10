@@ -34,3 +34,7 @@ npm-debug.log*
 # Temporary files
 *.tmp
 .cache/
+
+# FFmpeg binaries (downloaded via download-ffmpeg.sh during build)
+src-tauri/resources/ffmpeg
+src-tauri/resources/ffprobe

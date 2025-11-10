@@ -4,7 +4,10 @@
       "WebSearch",
       "WebFetch(domain:colormagic.app)",
       "WebFetch(domain:blog.depositphotos.com)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(otool -L:*)",
+      "Bash(ldd:*)",
+      "Bash(otool:*)"
     ],
     "deny": [],
     "ask": []

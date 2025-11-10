@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/1",
   "build": {
-    "beforeBuildCommand": "npm run build:web",
-    "beforeDevCommand": "npm run dev:ui",
+    "beforeBuildCommand": "./download-ffmpeg.sh && npm run build:web",
+    "beforeDevCommand": "./download-ffmpeg.sh && npm run dev:ui",
     "devPath": "http://localhost:1420",
     "distDir": "../dist"
   },
