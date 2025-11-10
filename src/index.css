@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --ring: 215 20.2% 65.1%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    /* Midnight Gold Dark Mode Theme */
+    /* Background palette - dark navy-gray */
+    --background: 220 20% 10%;
+    --foreground: 210 40% 98%;
+
+    --muted: 220 15% 22%;
+    --muted-foreground: 220 8% 60%;
+
+    --popover: 220 20% 12%;
+    --popover-foreground: 210 40% 98%;
+
+    --card: 220 18% 14%;
+    --card-foreground: 210 40% 98%;
+
+    --border: 220 18% 28%;
+    --input: 220 18% 28%;
+
+    /* Golden yellow primary */
+    --primary: 45 95% 55%;
+    --primary-foreground: 220 20% 10%;
+
+    /* Warm amber secondary */
+    --secondary: 30 88% 58%;
+    --secondary-foreground: 220 20% 10%;
+
+    /* Coral-orange accent */
+    --accent: 10 90% 62%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Strong red destructive */
+    --destructive: 355 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Golden focus ring */
+    --ring: 45 95% 55%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}

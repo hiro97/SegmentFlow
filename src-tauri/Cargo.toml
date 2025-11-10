@@ -1,0 +1,25 @@
+[package]
+name = "segmentflow"
+version = "0.1.0"
+edition = "2021"
+description = "Frame-accurate video merging and subtitle splitting for macOS"
+authors = ["SegmentFlow Contributors"]
+license = "MIT"
+repository = "https://github.com/your-username/segmentflow"
+
+[build-dependencies]
+tauri-build = { version = "1.5", features = [] }
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+tauri = { version = "1.5", features = [ "path-all", "dialog-all", "shell-open"] }
+uuid = { version = "1.6", features = ["v4"] }
+tempfile = "3.10"
+chrono = { version = "0.4", features = ["serde"] }
+which = "5.0"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

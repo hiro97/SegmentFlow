@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/1",
+  "build": {
+    "beforeBuildCommand": "npm run build:web",
+    "beforeDevCommand": "npm run dev:ui",
+    "devPath": "http://localhost:1420",
+    "distDir": "../dist"
+  },
+  "package": {
+    "productName": "SegmentFlow",
+    "version": "0.1.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "dialog": {
+        "all": true
+      },
+      "shell": {
+        "open": true
+      },
+      "path": {
+        "all": true
+      }
+    },
+    "bundle": {
+      "active": true,
+      "category": "public.app-category.video",
+      "identifier": "com.segmentflow.app",
+      "longDescription": "Frame-accurate video merging and subtitle splitting. Merge videos with precision, preserve timings, and split subtitles back perfectly synchronized.",
+      "resources": ["resources/ffmpeg", "resources/ffprobe"],
+      "targets": ["app", "dmg"],
+      "macOS": {
+        "frameworks": [],
+        "minimumSystemVersion": "11.0"
+      }
+    },
+    "windows": [
+      {
+        "title": "SegmentFlow",
+        "width": 1100,
+        "height": 720,
+        "resizable": true,
+        "fullscreen": false,
+        "fileDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; media-src 'self' data:; connect-src 'self' http://localhost:1420 ws://localhost:1420"
+    }
+  }
+}
