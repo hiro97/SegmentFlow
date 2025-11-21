@@ -28,6 +28,11 @@ struct SegmentRecord {
   duration_ms: u64,
   label: Option<String>,
   subtitle_path: Option<String>,
+  /// Precise duration in seconds (f64) from ffprobe.
+  /// This field preserves sub-millisecond precision to prevent cumulative drift
+  /// in long videos when splitting. Optional for backward compatibility.
+  #[serde(default)]
+  duration_seconds_precise: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -297,6 +302,7 @@ fn merge_videos_internal(app: &AppHandle, request: MergeRequest) -> Result<Merge
       duration_ms,
       label: item.label.clone(),
       subtitle_path: item.subtitle_path.clone(),
+      duration_seconds_precise: Some(duration_seconds),
     });
 
     let concat_line = format!("file '{}'", escape_concat_path(path)?);
@@ -337,6 +343,24 @@ fn merge_videos_internal(app: &AppHandle, request: MergeRequest) -> Result<Merge
   ];
 
   run_ffmpeg_with_app(&ffmpeg_args, app).context("merging videos with ffmpeg")?;
+
+  // Validate merged video duration to detect potential issues
+  if let Ok(actual_duration) = probe_duration(output_path) {
+    let expected_duration: f64 = segment_records
+      .iter()
+      .filter_map(|r| r.duration_seconds_precise)
+      .sum();
+
+    let diff = (actual_duration - expected_duration).abs();
+    if diff > 0.1 {
+      eprintln!(
+        "[WARNING] Merged video duration mismatch detected!\n  \
+         Expected: {:.3}s, Actual: {:.3}s, Difference: {:.3}s\n  \
+         This may indicate GOP alignment or container overhead issues.",
+        expected_duration, actual_duration, diff
+      );
+    }
+  }
 
   let session_id = Uuid::new_v4().to_string();
   let session_name = infer_session_name(&segment_records, Some(&request.output_path), &session_id);
@@ -442,9 +466,17 @@ fn split_video_internal(app: &AppHandle, request: SplitRequest) -> Result<SplitR
 
   let mut outputs = Vec::new();
   let mut cursor_ms: u64 = 0;
+  // Track precise cumulative duration to prevent drift in long videos
+  let mut precise_cursor_seconds: f64 = 0.0;
 
   for item in session.items.iter() {
-    let start_ms = cursor_ms;
+    // Use precise calculation if available (prevents cumulative rounding errors)
+    let start_ms = if item.duration_seconds_precise.is_some() {
+      (precise_cursor_seconds * 1000.0).round() as u64
+    } else {
+      cursor_ms  // Fallback for old session files
+    };
+
     let duration_ms = item.duration_ms;
     let end_ms = start_ms + duration_ms;
 
@@ -462,6 +494,10 @@ fn split_video_internal(app: &AppHandle, request: SplitRequest) -> Result<SplitR
       duration_ms,
     });
 
+    // Update precise cursor for next iteration
+    if let Some(precise_dur) = item.duration_seconds_precise {
+      precise_cursor_seconds += precise_dur;
+    }
     cursor_ms = end_ms;
   }
 
@@ -848,19 +884,30 @@ fn parse_vtt_cue(lines: &[String], cue_id: Option<String>) -> Result<Option<Subt
   // First line should be timestamp with optional cue settings
   let timing_line = &lines[0];
   let (timing_part, cue_settings) = if let Some(arrow_pos) = timing_line.find("-->") {
-    let end_pos = timing_line[arrow_pos + 3..].find(|c: char| c.is_whitespace())
-      .map(|pos| arrow_pos + 3 + pos)
-      .unwrap_or(timing_line.len());
+    // Split by arrow
+    let after_arrow = &timing_line[arrow_pos + 3..].trim_start();
 
-    let timing = timing_line[..end_pos].trim();
-    let settings = timing_line[end_pos..].trim();
+    // Find where end timestamp ends (first space after timestamp)
+    let end_timestamp_end = after_arrow
+      .find(|c: char| c.is_whitespace())
+      .unwrap_or(after_arrow.len());
+
+    // Extract timing part: "start --> end"
+    let timing = format!(
+      "{} --> {}",
+      timing_line[..arrow_pos].trim(),
+      &after_arrow[..end_timestamp_end].trim()
+    );
+
+    // Extract cue settings (everything after end timestamp)
+    let settings = after_arrow[end_timestamp_end..].trim();
 
     (timing, if settings.is_empty() { None } else { Some(settings.to_string()) })
   } else {
     return Ok(None);
   };
 
-  let (start_ms, end_ms) = parse_vtt_time_range(timing_part)?;
+  let (start_ms, end_ms) = parse_vtt_time_range(&timing_part)?;
 
   // Remaining lines are the cue text
   let content = lines[1..].join("\n");
@@ -877,15 +924,22 @@ fn parse_vtt_cue(lines: &[String], cue_id: Option<String>) -> Result<Option<Subt
 fn parse_vtt_time_range(line: &str) -> Result<(u64, u64)> {
   let parts: Vec<&str> = line.split("-->").map(|s| s.trim()).collect();
   if parts.len() != 2 {
-    return Err(anyhow!("Invalid time range in WebVTT: {line}"));
+    return Err(anyhow!("Invalid time range in WebVTT (expected 'start --> end'): {line}"));
   }
-  let start = parse_vtt_timestamp(parts[0])?;
-  let end = parse_vtt_timestamp(parts[1])?;
+  let start = parse_vtt_timestamp(parts[0])
+    .with_context(|| format!("parsing start timestamp in line: {line}"))?;
+  let end = parse_vtt_timestamp(parts[1])
+    .with_context(|| format!("parsing end timestamp in line: {line}"))?;
   Ok((start, end))
 }
 
 fn parse_vtt_timestamp(raw: &str) -> Result<u64> {
   let trimmed = raw.trim();
+
+  // Check for empty timestamp
+  if trimmed.is_empty() {
+    return Err(anyhow!("Empty WebVTT timestamp"));
+  }
 
   // WebVTT format: HH:MM:SS.mmm or MM:SS.mmm
   let (time_part, fractional) = trimmed
@@ -894,22 +948,34 @@ fn parse_vtt_timestamp(raw: &str) -> Result<u64> {
 
   let time_parts: Vec<&str> = time_part.split(':').collect();
 
+  // Validate all parts are non-empty
+  for part in &time_parts {
+    if part.trim().is_empty() {
+      return Err(anyhow!("Invalid WebVTT timestamp format (empty component): {raw}"));
+    }
+  }
+
   let (hours, minutes, seconds) = match time_parts.len() {
     3 => {
       // HH:MM:SS format
-      let h: u64 = time_parts[0].parse().context("hours")?;
-      let m: u64 = time_parts[1].parse().context("minutes")?;
-      let s: u64 = time_parts[2].parse().context("seconds")?;
+      let h: u64 = time_parts[0].parse()
+        .with_context(|| format!("parsing hours in timestamp: {raw}"))?;
+      let m: u64 = time_parts[1].parse()
+        .with_context(|| format!("parsing minutes in timestamp: {raw}"))?;
+      let s: u64 = time_parts[2].parse()
+        .with_context(|| format!("parsing seconds in timestamp: {raw}"))?;
       (h, m, s)
     }
     2 => {
       // MM:SS format (no hours)
-      let m: u64 = time_parts[0].parse().context("minutes")?;
-      let s: u64 = time_parts[1].parse().context("seconds")?;
+      let m: u64 = time_parts[0].parse()
+        .with_context(|| format!("parsing minutes in timestamp: {raw}"))?;
+      let s: u64 = time_parts[1].parse()
+        .with_context(|| format!("parsing seconds in timestamp: {raw}"))?;
       (0, m, s)
     }
     _ => {
-      return Err(anyhow!("Invalid WebVTT timestamp format: {raw}"));
+      return Err(anyhow!("Invalid WebVTT timestamp format (expected HH:MM:SS or MM:SS): {raw}"));
     }
   };
 
@@ -967,20 +1033,38 @@ fn parse_timestamp(raw: &str) -> Result<u64> {
   Ok(total_ms)
 }
 
+/// Extracts subtitles that overlap with the given time range [start_ms, end_ms).
+///
+/// This function handles boundary-crossing subtitles correctly by including any subtitle
+/// that has ANY overlap with the target range, regardless of where it started.
+///
+/// Example:
+/// - Segment range: [10000ms, 20000ms)
+/// - Subtitle A: 8000-12000ms → Included as 0-2000ms (clipped and normalized)
+/// - Subtitle B: 15000-25000ms → Included as 5000-10000ms (clipped and normalized)
+/// - Subtitle C: 5000-8000ms → Excluded (no overlap)
+///
+/// This ensures that when split videos are played sequentially, viewers see all
+/// subtitles that should appear during each segment, even if they started in a
+/// previous segment.
 fn slice_subtitles(entries: &[SubtitleEntry], start_ms: u64, end_ms: u64) -> Vec<SubtitleEntry> {
   let mut result = Vec::new();
   for entry in entries {
+    // Skip entries completely outside the range
     if entry.end_ms <= start_ms || entry.start_ms >= end_ms {
       continue;
     }
-    if entry.start_ms < start_ms {
-      continue;
-    }
+
+    // Clip the subtitle to the segment boundaries
     let clipped_start = entry.start_ms.max(start_ms);
     let clipped_end = entry.end_ms.min(end_ms);
+
+    // Skip if clipping resulted in an invalid range
     if clipped_end <= clipped_start {
       continue;
     }
+
+    // Add the subtitle with timestamps normalized to segment start (0ms)
     result.push(SubtitleEntry {
       start_ms: clipped_start - start_ms,
       end_ms: clipped_end - start_ms,
@@ -992,6 +1076,19 @@ fn slice_subtitles(entries: &[SubtitleEntry], start_ms: u64, end_ms: u64) -> Vec
   result
 }
 
+/// Writes subtitle entries to an SRT file.
+///
+/// **Note on WebVTT → SRT conversion:**
+/// When converting from WebVTT to SRT, the following metadata is lost:
+/// - Cue IDs (stored in `cue_id` field)
+/// - Cue settings (position, align, line, size, etc. stored in `cue_settings`)
+///
+/// This is a limitation of the SRT format, which only supports:
+/// - Sequence numbers (auto-generated: 1, 2, 3...)
+/// - Timestamps (HH:MM:SS,mmm format with comma separator)
+/// - Plain text content
+///
+/// The subtitle timing and text content are preserved accurately.
 fn write_srt(path: &Path, entries: &[SubtitleEntry]) -> Result<()> {
   let mut file = File::create(path)
     .with_context(|| format!("creating subtitle file {}", path.display()))?;

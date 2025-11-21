@@ -633,12 +633,11 @@ function App() {
       if (mergeSubtitleFormat === 'vtt') {
         subtitleExtension = 'vtt';
       } else if (mergeSubtitleFormat === 'auto') {
-        // Auto: detect from first subtitle file
-        const firstSubtitle = videos.find((v) => v.subtitle_path)?.subtitle_path;
-        if (firstSubtitle) {
-          const ext = getFileExtension(firstSubtitle);
-          subtitleExtension = ext === 'vtt' ? 'vtt' : 'srt';
-        }
+        // Auto: prefer WebVTT if any subtitle is .vtt (preserves cue IDs/settings)
+        const hasVtt = videos.some((v) =>
+          v.subtitle_path && getFileExtension(v.subtitle_path) === 'vtt'
+        );
+        subtitleExtension = hasVtt ? 'vtt' : 'srt';
       }
 
       // Generate subtitle output path if subtitles exist
